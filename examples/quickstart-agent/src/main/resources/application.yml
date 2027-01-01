@@ -1,0 +1,70 @@
+spring:
+  application:
+    name: agent-quickstart-example
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:demo}
+  datasource:
+    url: jdbc:h2:mem:quickstart;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/agent-app-schema.sql
+      data-locations: classpath:db/quickstart-data.sql
+
+server:
+  port: ${SERVER_PORT:18080}
+
+agent:
+  app:
+    scenario: quickstart_demo
+    request-limit:
+      max-body-bytes: ${REQUEST_MAX_BODY_BYTES:1048576}
+      paths: ["/api/quickstart/**"]
+    demo:
+      public-paths: ["/", "/index.html", "/admin", "/admin.html", "/favicon.ico", "/static/**", "/actuator/**"]
+  governance:
+    enabled: true
+    application: agent-quickstart-example
+    auth:
+      enabled: true
+      allow-anonymous: false
+    rbac:
+      enabled: true
+      admin-port: ${ADMIN_PORT:18091}
+      admin-path-prefix: "/admin/"
+      isolate-ports: true
+      allow-role-switch-for-demo: true
+      # 业务权限点示例：管理面权限点 + 业务自定义权限点（biz.demo.run）
+      roles:
+        ADMIN: [CONFIG_WRITE, SKILL_PUBLISH, EVAL_RUN, EVAL_READ, RBAC_READ, biz.demo.run]
+        COMPLIANCE: [APPROVAL_DECIDE, AUDIT_READ, EVAL_READ, biz.demo.run]
+        AUDITOR: [AUDIT_READ, EVAL_READ]
+        QC: [biz.demo.run]
+    workspace:
+      root: /tmp/agent-workspaces-quickstart
+      auto-create: true
+    audit:
+      enabled: true
+      mask-pii: true
+      retention-days: 3650
+      structured-log: true
+    hitl:
+      enabled: true
+      approver-roles: [COMPLIANCE]
+    config:
+      intent-tree-path: classpath:intent-tree.yaml
+      refresh-enabled: true
+    skill-hub:
+      enabled: true
+      require-gate: true
+    eval-platform:
+      llm-judger:
+        enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.bank.agent.governance: INFO

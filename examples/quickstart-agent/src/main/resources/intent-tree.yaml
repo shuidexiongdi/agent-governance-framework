@@ -1,0 +1,16 @@
+# 新场景意图树示例：生产由配置中心发布，不要在代码里硬编码高风险意图。
+intents:
+  - id: quickstart_echo
+    description: 普通咨询（低风险）
+    patterns: ["你好", "查询", "演示", "hello"]
+    skill: demo.echo
+    risk: LOW
+    hitl: false
+
+  - id: quickstart_close_case
+    description: 提交结案结论（高风险，强制人工终审）
+    patterns: ["提交结论", "关闭案件"]
+    skill: demo.close_case
+    risk: HIGH
+    hitl: true
+    workflow: quickstart_manual_review

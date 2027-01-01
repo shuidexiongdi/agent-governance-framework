@@ -1,0 +1,87 @@
+# ============================================================================
+# 生产 profile 模板（PG schema-per-tenant + 真实 Redis + 网关 JWT）
+# 启动：
+#   SPRING_PROFILES_ACTIVE=prod \
+#   JWT_SECRET='<>=32字节，来自KMS>' \
+#   PG_URL='jdbc:postgresql://host:5432/agent_app' PG_USER=agent_app PG_PASSWORD='<secret>' \
+#   REDIS_HOST=host REDIS_PASSWORD='<secret>' TENANTS='tenant-a,tenant-b' \
+#   java -jar target/agent-quickstart-example-1.0.0-SNAPSHOT.jar
+# 前置：DBA 使用 pg-schema-per-tenant.sql 初始化 schema/RLS/ACL；
+#       tenant.tenants 必须与建库脚本的租户列表一致。
+# ============================================================================
+spring:
+  sql:
+    init:
+      mode: never
+  datasource:
+    url: ${PG_URL:jdbc:postgresql://localhost:5432/agent_app}
+    driver-class-name: org.postgresql.Driver
+    username: ${PG_USER:agent_app}
+    password: ${PG_PASSWORD:?请设置环境变量 PG_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+
+server:
+  port: ${SERVER_PORT:18080}
+
+agent:
+  app:
+    scenario: quickstart_demo
+    audit:
+      archive-root: ${AUDIT_ARCHIVE_ROOT:/var/lib/agent-app/audit-archive}
+    auth:
+      # prod 默认走网关 JWT；禁止开启 header-identity-enabled（仅 demo/联调用）
+      header-identity-enabled: false
+      public-paths:
+        - /actuator/health
+        - /actuator/health/**
+  governance:
+    enabled: true
+    application: agent-quickstart-example
+    auth:
+      enabled: true
+      allow-anonymous: false
+      secret: ${JWT_SECRET}
+      issuer: ${JWT_ISSUER:bank-gateway}
+      audience: ${JWT_AUDIENCE:}
+      clock-skew-seconds: 60
+    tenant:
+      enabled: true
+      schema-prefix: "t_"
+      default-schema: public
+      redis-key-prefix: "tenant:"
+      fail-closed: true
+      tenants: ${TENANTS:tenant-a,tenant-b}
+    rbac:
+      enabled: true
+      admin-port: ${ADMIN_PORT:18091}
+      admin-path-prefix: "/admin/"
+      isolate-ports: true
+      # 生产严禁角色自切换
+      allow-role-switch-for-demo: false
+      # 业务权限点授权：生产模板必须给出角色矩阵，否则内置 QC 角色无业务权限会导致业务接口全部 403
+      roles:
+        ADMIN: [CONFIG_WRITE, SKILL_PUBLISH, EVAL_RUN, EVAL_READ, RBAC_READ, biz.demo.run]
+        COMPLIANCE: [APPROVAL_DECIDE, AUDIT_READ, EVAL_READ, biz.demo.run]
+        AUDITOR: [AUDIT_READ, EVAL_READ]
+        QC: [biz.demo.run]
+    workspace:
+      root: ${WORKSPACE_ROOT:/var/lib/agent-app/workspaces}
+    audit:
+      enabled: true
+      mask-pii: true
+      retention-days: 3650
+      structured-log: true
+    security:
+      enabled: true
+      # 高风险金融场景建议 fail-close（检测异常时拒绝而不是放行）
+      fail-open: false
+
+logging:
+  level:
+    root: INFO
+    com.bank.agent.governance: INFO

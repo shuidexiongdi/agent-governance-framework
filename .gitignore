@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Build outputs
+**/target/
+*.class
+*.jar
+*.jar.original
+
+# Logs / local env
+*.log
+.env
+.env.*
+*.pem
+*.key
+
+# IDE
+.idea/
+*.iml
+.vscode/

@@ -1,0 +1,5 @@
+com.bank.agent.app.config.DemoInfraAutoConfiguration
+com.bank.agent.app.config.DemoIdentityAutoConfiguration
+com.bank.agent.app.config.ProdIdentityAutoConfiguration
+com.bank.agent.app.config.ProdTenantAutoConfiguration
+com.bank.agent.app.config.AppBaseAutoConfiguration
